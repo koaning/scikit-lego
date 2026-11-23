@@ -126,5 +126,6 @@ dmypy.json
 # Local Netlify folder
 .netlify
 
-# Quick benchmark runs (benchmarks/emeans/run.py --quick)
+# Quick benchmark runs (benchmarks/emeans/benchmark.py --quick) and marimo session caches
 benchmarks/emeans/results/*_quick.*
+__marimo__/

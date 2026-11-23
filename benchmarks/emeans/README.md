@@ -10,29 +10,35 @@ The latest results are in [`results/tables.md`](results/tables.md), with the cha
 
 ## Running it
 
-From the root of the repo, with the dev install of scikit-lego:
+Everything lives in one marimo notebook, [`benchmark.py`](benchmark.py), which also runs as a plain script. From the
+root of the repo, with the dev install of scikit-lego:
 
 ```bash
-uv pip install -e . polars altair vl-convert-python
+uv pip install -e . marimo polars altair vl-convert-python
 uv pip install ./rust                                  # optional: the backend="rust" methods (needs a Rust toolchain)
 uv pip install emeans                                  # optional: the third-party Rust e-means, as a reference
 
-python benchmarks/emeans/run.py kmeans                 # ~30 min on an M4 Pro
-python benchmarks/emeans/run.py gmm                    # ~40 min
-python benchmarks/emeans/report.py                     # charts + results/tables.md
+marimo edit benchmarks/emeans/benchmark.py             # browse the results, rerun or save from the notebook
+
+python benchmarks/emeans/benchmark.py                  # charts + results/tables.md from the CSVs
+python benchmarks/emeans/benchmark.py --run kmeans     # rerun k-means first: ~30 min on an M4 Pro
+python benchmarks/emeans/benchmark.py --run gmm        # ~40 min
 ```
 
-`--quick` runs on 25k rows with fewer budgets and one seed, in a minute or two. It writes `*_quick.*` files, which
-are not committed:
+As a script, it writes the charts and `tables.md` after every run. In the notebook, the "Save charts and tables.md"
+button does that.
+
+`--quick` (or the "quick results" switch in the notebook) runs on 25k rows with fewer budgets and one seed, in a
+minute or two per benchmark. It writes `*_quick.*` files, which are not committed:
 
 ```bash
-python benchmarks/emeans/run.py kmeans --quick && python benchmarks/emeans/run.py gmm --quick
-python benchmarks/emeans/report.py --quick
+python benchmarks/emeans/benchmark.py --run kmeans gmm --quick
 ```
 
 Other options: `--data covtype blobs` limits the datasets, `--seeds 0 1` sets the seeds, and `--methods NAME ...` runs
 only some methods. With `--append`, only the rows of the methods (and datasets) that are rerun are replaced, so a new
-implementation can be added to existing results without rerunning everything.
+implementation can be added to existing results without rerunning everything. `python benchmarks/emeans/benchmark.py
+--help` lists them all.
 
 ## Methods
 
@@ -43,7 +49,7 @@ the compiled loop. The Rust methods are skipped when `sklego_rust` is not instal
 
 ## Adding an implementation
 
-Add a `Method` to `KMEANS_METHODS` or `GMM_METHODS` in `run.py`:
+Add a `Method` to `KMEANS_METHODS` or `GMM_METHODS` in `benchmark.py`:
 
 ```python
 Method(
@@ -53,18 +59,17 @@ Method(
     "ep",                         # unit of the budget
     EPOCHS,                       # budgets to sweep
     lambda k, b, s: RustEMeans(k, n_epochs=b, random_state=s),
-    available=_installed("my_rust_module"),
+    available=installed("my_rust_module"),
 ),
 ```
 
 `make` returns an unfitted estimator with `fit(X)`. k-means estimators must set `cluster_centers_` (and may set
 `n_iter_`). Mixtures get `make(n_components, budget, seed, covariance)` and must provide `score`, `predict` and
-`sample`. `EmeansCrate` in `run.py` is an example adapter, for the third-party
+`sample`. `EmeansCrate` in `benchmark.py` is an example adapter, for the third-party
 [`emeans`](https://pypi.org/project/emeans/) package. Then:
 
 ```bash
-python benchmarks/emeans/run.py kmeans --methods "EMeans (Rust)" --append
-python benchmarks/emeans/report.py
+python benchmarks/emeans/benchmark.py --run kmeans --methods "EMeans (Rust)" --append
 ```
 
 ## Datasets
@@ -72,15 +77,16 @@ python benchmarks/emeans/report.py
 | name | rows (train / test) | features | k-means `k` | mixture components | why |
 |---|---|---|---|---|---|
 | embedding-like | 200k / 50k (k-means), 100k / 25k (mixtures) | 100 | 256 | 64 | 2,000 overlapping blobs on the unit sphere: structure like text embeddings, without a few clean clusters |
-| covtype | 465k / 116k | 10 | 256 | 32 | real data: the numeric columns of covtype, standardised. Downloaded by `sklearn.datasets.fetch_covtype` |
+| covtype | 465k / 116k | 10 | 256 | 32 | real data: the 10 numeric columns (elevation, slope, distances to water/roads, hillshade, ...) of the forest cover type data, standardised. Downloaded by `sklearn.datasets.fetch_covtype` |
 | blobs | 100k / 25k | 16 | 64 | 64 | 64 anisotropic blobs with true labels, to measure cluster recovery (ARI) |
 
 ## What is measured
 
-- **Quality against time** (the charts): one point per budget, as the mean over 3 seeds.
+- **Quality against time** (the charts): one point per budget, as the mean over 3 seeds. The reference is the black
+  dot. blobs is left out of the charts: it is in the tables.
 - **Time to reach the reference**: the first budget whose mean held-out score is within a tolerance of
   scikit-learn's default: 0.5% of the test MSE for k-means, 0.02 nats/row for mixtures. Change it with
-  `report.py --kmeans-tolerance` and `--gmm-tolerance`.
+  `--kmeans-tolerance` and `--gmm-tolerance`, or in the notebook.
 - **Best score at any budget**: shows whether a method is only fast because it stops early.
 - **Cluster recovery** on blobs: adjusted Rand index of each method's best fit against the true labels.
 - **Sample realism** (mixtures): a `HistGradientBoostingClassifier` tries to tell 20k samples from 20k real held-out
