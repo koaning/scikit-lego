@@ -154,7 +154,7 @@ def stepwise_decay(X, y, n_steps=None, step_size=None, min_value=0.0, max_value=
     step_size = n_samples // n_steps
     step_width = (max_value - min_value) / n_steps
 
-    return max_value - (np.arange(n_samples, 0, -1) // step_size) * step_width
+    return max_value - np.minimum(np.arange(n_samples, 0, -1) // step_size, n_steps) * step_width
 
 
 def sigmoid_decay(X, y, growth_rate=None, min_value=0.0, max_value=1.0):
