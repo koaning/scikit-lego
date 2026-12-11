@@ -42,6 +42,23 @@ def test_exponential_decay(kwargs, context):
 
 
 @pytest.mark.parametrize(
+    "n_samples, n_steps",
+    [(10, 4), (10, 3), (7, 5), (23, 6), (19, 10), (100, 60)],
+)
+def test_stepwise_decay_respects_bounds_when_not_divisible(n_samples, n_steps):
+    X, y = np.random.randn(n_samples, 10), np.random.randn(n_samples)
+
+    weights = stepwise_decay(X, y, n_steps=n_steps, min_value=0.1, max_value=0.9)
+    # small tolerance to allow for floating point error in the weighted arithmetic
+    assert np.all(weights >= 0.1 - 1e-10)
+    assert np.all(weights <= 0.9 + 1e-10)
+    assert np.all(weights[:-1] <= weights[1:])
+    # the division remainder must be spread across the buckets, not dumped into the
+    # oldest one: at most a single bucket's worth of samples may sit at the floor
+    assert np.mean(np.isclose(weights, 0.1, atol=1e-9)) <= 1.0 / n_steps + 1e-9
+
+
+@pytest.mark.parametrize(
     "kwargs, context",
     [
         ({"min_value": 0.1, "max_value": 0.9, "n_steps": 10}, does_not_raise()),
