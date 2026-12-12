@@ -173,6 +173,8 @@ def equal_opportunity_score(sensitive_column, pos_label=1, *, positive_target=No
             )
 
         y_hat = estimator.predict(X)
+        if isinstance(y_true, (list, tuple)):
+            y_true = np.asarray(y_true)
         y_given_z1_y1 = y_hat[(sensitive_col == 1) & (y_true == pos_label)]
         y_given_z0_y1 = y_hat[(sensitive_col == 0) & (y_true == pos_label)]
 
