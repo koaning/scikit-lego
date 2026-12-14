@@ -67,11 +67,12 @@ class TimeGapSplit:
 
     so the CV spans the whole dataset.
 
-    If `train_duration` is not passed but `n_splits` is, the training duration is increased to:
+    When `train_duration` is omitted, each call to `split`, `get_n_splits` or `summary`
+    infers it from the date range of the current input using the following formula.
 
-    `train_duration = total_length - (gap_duration + valid_duration * n_splits)`
+    `train_duration = total_length - (gap_duration + valid_duration + (n_splits - 1) * stride_duration)`
 
-    such that the shifting the entire window by one validation duration spans the whole training set.
+    The most recently inferred duration is available as `train_duration`.
 
     Parameters
     ----------
@@ -214,6 +215,7 @@ class TimeGapSplit:
             raise ValueError("stride_duration is longer than train_duration, it should be shorter.")
 
         self.date_serie = self.date_series
+        self._infer_train_duration = train_duration is None
         self.train_duration = train_duration
         self.valid_duration = valid_duration
         self.gap_duration = gap_duration
@@ -267,18 +269,21 @@ class TimeGapSplit:
 
         date_min = X_index_df["__date__"].min()
         date_max = X_index_df["__date__"].max()
-        date_length = X_index_df["__date__"].max() - X_index_df["__date__"].min()
+        date_length = date_max - date_min
 
-        if (self.train_duration is None) and (self.n_splits is not None):
-            self.train_duration = date_length - (
+        # Keep the duration local so another split cannot change an active iterator.
+        train_duration = self.train_duration
+        if self._infer_train_duration:
+            train_duration = date_length - (
                 self.gap_duration + self.valid_duration + (self.n_splits - 1) * self.stride_duration
             )
 
-        if (self.train_duration is not None) and (self.train_duration <= self.gap_duration):
+        if train_duration <= self.gap_duration:
             raise ValueError("gap_duration is longer than train_duration, it should be shorter.")
 
+        self.train_duration = train_duration
         n_split_max = (
-            1 + (date_length - self.train_duration - self.gap_duration - self.valid_duration) / self.stride_duration
+            1 + (date_length - train_duration - self.gap_duration - self.valid_duration) / self.stride_duration
         )
 
         if self.n_splits:
@@ -298,15 +303,15 @@ class TimeGapSplit:
         else:
             time_shift = self.stride_duration
         while True:
-            if current_date + self.train_duration + time_shift + self.gap_duration > date_max:
+            if current_date + train_duration + time_shift + self.gap_duration > date_max:
                 break
 
             X_train_df = X_index_df.filter(
-                nw.col("__date__") >= start_date, nw.col("__date__") < current_date + self.train_duration
+                nw.col("__date__") >= start_date, nw.col("__date__") < current_date + train_duration
             )
             X_valid_df = X_index_df.filter(
-                nw.col("__date__") >= current_date + self.train_duration + self.gap_duration,
-                nw.col("__date__") < current_date + self.train_duration + self.valid_duration + self.gap_duration,
+                nw.col("__date__") >= current_date + train_duration + self.gap_duration,
+                nw.col("__date__") < current_date + train_duration + self.valid_duration + self.gap_duration,
             )
 
             current_date = current_date + time_shift
