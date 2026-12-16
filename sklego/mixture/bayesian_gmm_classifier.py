@@ -20,10 +20,10 @@ class BayesianGMMClassifier(ClassifierMixin, BaseEstimator):
     Parameters
     ----------
     n_components : int or Mapping[Hashable, int], default=1
-        The number of mixture components per class. Pass an int to use the same number for every class, or a
-        mapping such as `{"a": 1, "b": 3}` to set it for each class label. A mapping must have an entry for
-        every class seen during `fit`. Extra keys are ignored, so one mapping works across cross-validation
-        folds that miss a rare class.
+        Pass a positive integer for all classes or a mapping from class labels to component counts.
+        Every class seen during `fit` needs an entry. Extra keys are allowed, but their values must also
+        be positive integers.
+        Each count is an upper bound. The fitted model may give some components negligible weight.
 
     Attributes
     ----------
@@ -63,28 +63,6 @@ class BayesianGMMClassifier(ClassifierMixin, BaseEstimator):
 
     print(f'It is more probable that point p belongs to group{np.argmax(p_prob)}')
     ### It is more probable that point p belongs to group1
-    ```
-
-    Use a mapping for `n_components` when classes need a different number of components:
-
-    ```python
-    import numpy as np
-    from sklego.mixture import BayesianGMMClassifier
-
-    rng = np.random.default_rng(42)
-    group0 = rng.normal(0, 1, (300, 2))
-    group1 = np.vstack([rng.normal(-5, 1, (150, 2)), rng.normal(5, 1, (150, 2))])
-    X = np.vstack([group0, group1])
-    y = np.array(["single"] * 300 + ["double"] * 300)
-
-    # One component for "single", two for "double". Keys for classes missing from `y` are ignored.
-    bgmm = BayesianGMMClassifier(n_components={"single": 1, "double": 2, "unused": 4}, random_state=1)
-    bgmm.fit(X, y)
-
-    print(bgmm.gmms_["double"].n_components)
-    ### 2
-    print(bgmm.predict([[0.0, 0.0], [5.0, 5.0]]))
-    ### ['single' 'double']
     ```
     """
 

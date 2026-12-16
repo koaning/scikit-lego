@@ -5,28 +5,7 @@ import numpy as np
 
 
 def resolve_n_components(n_components, classes):
-    """Return the number of mixture components to use for each class.
-
-    Parameters
-    ----------
-    n_components : int or Mapping[Hashable, int]
-        Either one value shared by every class, or a mapping from class label to number of components. A mapping may
-        hold extra keys for classes that are not in `classes`.
-    classes : np.ndarray of shape (n_classes,)
-        The classes seen during `fit`.
-
-    Returns
-    -------
-    dict
-        A mapping from each class in `classes` to its number of components. A non-mapping `n_components` is passed
-        through unchanged, so the underlying mixture model keeps doing its own validation.
-
-    Raises
-    ------
-    ValueError
-        If `n_components` is a mapping that misses a class in `classes`, or that holds a value which is not an integer
-        greater than or equal to 1.
-    """
+    """Validate all mapping values and return component counts for the observed classes."""
     if not isinstance(n_components, Mapping):
         return {c: n_components for c in classes}
 

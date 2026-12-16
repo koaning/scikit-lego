@@ -43,7 +43,7 @@ def two_class_data():
 def test_n_components_per_class(two_class_data, clf_cls, labels, n_components, expected):
     X, y_idx = two_class_data
     y = np.array(labels)[y_idx]
-    clf = clf_cls(n_components=n_components, random_state=0).fit(X, y)
+    clf = clf_cls(n_components=n_components, random_state=0, max_iter=500).fit(X, y)
 
     assert {c: clf.gmms_[c].n_components for c in clf.classes_} == expected
     assert clf.get_params()["n_components"] is n_components
@@ -74,7 +74,7 @@ def test_n_components_mapping_invalid(two_class_data, clf_cls, n_components, mat
 @pytest.mark.parametrize("clf_cls", [GMMClassifier, BayesianGMMClassifier])
 def test_n_components_mapping_clone_refit_and_grid_search(two_class_data, clf_cls):
     X, y = two_class_data
-    clf = clf_cls(n_components={0: 1, 1: 2}, random_state=0)
+    clf = clf_cls(n_components={0: 1, 1: 2}, random_state=0, max_iter=500)
     assert clone(clf).get_params()["n_components"] == {0: 1, 1: 2}
 
     assert clf.fit(X, y).gmms_[1].n_components == 2
