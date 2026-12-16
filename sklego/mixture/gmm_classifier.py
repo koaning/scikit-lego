@@ -6,16 +6,24 @@ from sklearn.utils.multiclass import unique_labels
 from sklearn.utils.validation import FLOAT_DTYPES, check_is_fitted
 from sklearn_compat.utils.validation import validate_data
 
+from sklego.mixture._per_class_components import resolve_n_components
+
 
 class GMMClassifier(ClassifierMixin, BaseEstimator):
     """The `GMMClassifier` trains a Gaussian Mixture Model for each class in `y` on a dataset `X`. Once a density is
     trained for each class we can evaluate the likelihood scores to see which class is more likely.
 
-    All parameters of the model are an exact copy of the parameters in scikit-learn.
-
     !!! note
-        All the parameters are an exact copy of those of
+        All parameters except `n_components` are an exact copy of those of
         [sklearn.mixture.GaussianMixture]( https://scikit-learn.org/stable/modules/generated/sklearn.mixture.GaussianMixture.html).
+
+    Parameters
+    ----------
+    n_components : int or Mapping[Hashable, int], default=1
+        The number of mixture components per class. Pass an int to use the same number for every class, or a
+        mapping such as `{"a": 1, "b": 3}` to set it for each class label. A mapping must have an entry for
+        every class seen during `fit`. Extra keys are ignored, so one mapping works across cross-validation
+        folds that miss a rare class.
 
     Attributes
     ----------
@@ -56,6 +64,28 @@ class GMMClassifier(ClassifierMixin, BaseEstimator):
 
     print(f'It is more probable that point p belongs to group{np.argmax(p_prob)}')
     ### It is more probable that point p belongs to group1
+    ```
+
+    Use a mapping for `n_components` when classes need a different number of components:
+
+    ```python
+    import numpy as np
+    from sklego.mixture import GMMClassifier
+
+    rng = np.random.default_rng(42)
+    group0 = rng.normal(0, 1, (300, 2))
+    group1 = np.vstack([rng.normal(-5, 1, (150, 2)), rng.normal(5, 1, (150, 2))])
+    X = np.vstack([group0, group1])
+    y = np.array(["single"] * 300 + ["double"] * 300)
+
+    # One component for "single", two for "double". Keys for classes missing from `y` are ignored.
+    gmm = GMMClassifier(n_components={"single": 1, "double": 2, "unused": 4}, random_state=1)
+    gmm.fit(X, y)
+
+    print(gmm.gmms_["double"].n_components)
+    ### 2
+    print(gmm.predict([[0.0, 0.0], [5.0, 5.0]]))
+    ### ['single' 'double']
     ```
     """
 
@@ -112,10 +142,11 @@ class GMMClassifier(ClassifierMixin, BaseEstimator):
 
         self.gmms_ = {}
         self.classes_ = unique_labels(y)
+        n_components = resolve_n_components(self.n_components, self.classes_)
         for c in self.classes_:
             subset_x, subset_y = X[y == c], y[y == c]
             mixture = GaussianMixture(
-                n_components=self.n_components,
+                n_components=n_components[c],
                 covariance_type=self.covariance_type,
                 tol=self.tol,
                 reg_covar=self.reg_covar,
