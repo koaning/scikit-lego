@@ -6,15 +6,24 @@ from sklearn.utils.multiclass import unique_labels
 from sklearn.utils.validation import FLOAT_DTYPES, check_is_fitted
 from sklearn_compat.utils.validation import validate_data
 
+from sklego.mixture._per_class_components import resolve_n_components
+
 
 class BayesianGMMClassifier(ClassifierMixin, BaseEstimator):
     """The `BayesianGMMClassifier` trains a Gaussian Mixture Model for each class in `y` on a dataset `X`.
     Once a density is trained for each class we can evaluate the likelihood scores to see which class is more likely.
 
     !!! note
-        All the parameters are an exact copy of those of
+        All parameters except `n_components` are an exact copy of those of
         [sklearn.mixture.BayesianGaussianMixture]( https://scikit-learn.org/stable/modules/generated/sklearn.mixture.BayesianGaussianMixture.html).
 
+    Parameters
+    ----------
+    n_components : int or Mapping[Hashable, int], default=1
+        Pass a positive integer for all classes or a mapping from class labels to component counts.
+        Every class seen during `fit` needs an entry. Extra keys are allowed, but their values must also
+        be positive integers.
+        Each count is an upper bound. The fitted model may give some components negligible weight.
 
     Attributes
     ----------
@@ -116,10 +125,11 @@ class BayesianGMMClassifier(ClassifierMixin, BaseEstimator):
 
         self.gmms_ = {}
         self.classes_ = unique_labels(y)
+        n_components = resolve_n_components(self.n_components, self.classes_)
         for c in self.classes_:
             subset_x, subset_y = X[y == c], y[y == c]
             mixture = BayesianGaussianMixture(
-                n_components=self.n_components,
+                n_components=n_components[c],
                 covariance_type=self.covariance_type,
                 tol=self.tol,
                 reg_covar=self.reg_covar,
