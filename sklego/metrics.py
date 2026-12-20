@@ -249,6 +249,8 @@ def subset_score(subset_picker: Callable, score: Callable, **kwargs):
             return np.nan
         X = X[mask]
         y_pred = estimator.predict(X)
+        if isinstance(y_true, (list, tuple)):
+            y_true = np.asarray(y_true)
         return score(y_true[mask], y_pred, **kwargs)
 
     return sliced_metric
