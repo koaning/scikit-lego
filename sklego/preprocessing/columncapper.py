@@ -1,12 +1,12 @@
 from warnings import warn
 
 import numpy as np
-from sklearn.base import BaseEstimator, TransformerMixin
+from sklearn.base import BaseEstimator, OneToOneFeatureMixin, TransformerMixin
 from sklearn.utils.validation import FLOAT_DTYPES, check_is_fitted
 from sklearn_compat.utils.validation import validate_data
 
 
-class ColumnCapper(TransformerMixin, BaseEstimator):
+class ColumnCapper(OneToOneFeatureMixin, TransformerMixin, BaseEstimator):
     """The `ColumnCapper` transformer caps the values of columns according to the given quantile thresholds.
 
     The capping is performed independently for each column of the input data. The quantile thresholds are computed

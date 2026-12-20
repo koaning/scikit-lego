@@ -2,6 +2,23 @@
 
 There are many preprocessors in scikit-lego and in this document we would like to highlight a few such that you might be inspired to use pipelines a little bit more flexibly.
 
+## Keeping feature names in a pipeline
+
+`ColumnCapper`, `DictMapper` and `IntervalEncoder` transform each column separately.
+Use `get_feature_names_out()` to retrieve the fitted column names in their original order,
+or `set_output(transform="pandas")` to keep them on the transformed data.
+
+```py
+import pandas as pd
+from sklearn.pipeline import make_pipeline
+from sklego.preprocessing import ColumnCapper
+
+X = pd.DataFrame({"weight": [1, 3, 5], "height": [2, 4, 6]})
+pipe = make_pipeline(ColumnCapper()).set_output(transform="pandas")
+result = pipe.fit_transform(X)
+assert result.columns.tolist() == pipe.get_feature_names_out().tolist() == ["weight", "height"]
+```
+
 ## Estimators as Transformers
 
 Sometimes you'd like the output of a model to be available as a feature that you might use as input for another model. The issue here is that scikit learn pipelines usually only allow a single model at the end of a pipeline.

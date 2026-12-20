@@ -114,17 +114,18 @@ Here's a list of features that this library currently offers:
 - `sklego.meta.Thresholder` meta model that allows you to gridsearch over the threshold
 - `sklego.meta.RegressionOutlierDetector` meta model that finds outliers by adding a threshold to regression
 - `sklego.meta.ZeroInflatedRegressor` predicts zero or applies a regression based on a classifier
-- `sklego.preprocessing.ColumnCapper` limits extreme values of the model features
+- `sklego.preprocessing.ColumnCapper` limits extreme values and preserves feature names
 - `sklego.preprocessing.ColumnDropper` drops a column from pandas
 - `sklego.preprocessing.ColumnSelector` selects columns based on column name
 - `sklego.preprocessing.InformationFilter` transformer that can de-correlate features
 - `sklego.preprocessing.IdentityTransformer` returns the same data, allows for concatenating pipelines
+- `sklego.preprocessing.IntervalEncoder` smooths each feature against a target and preserves feature names
 - `sklego.preprocessing.LinearEmbedder` reweight features using coefficients from a fitted linear model
 - `sklego.preprocessing.OrthogonalTransformer` makes all features linearly independent
 - `sklego.preprocessing.TypeSelector` selects columns based on type
 - `sklego.preprocessing.RandomAdder` adds randomness in training
 - `sklego.preprocessing.RepeatingBasisFunction` repeating feature engineering, useful for timeseries
-- `sklego.preprocessing.DictMapper` assign numeric values on categorical columns
+- `sklego.preprocessing.DictMapper` maps categorical values to numbers and preserves feature names
 - `sklego.preprocessing.OutlierRemover` experimental method to remove outliers during training
 - `sklego.preprocessing.MonotonicSplineTransformer` re-uses `SplineTransformer` in an attempt to make monotonic features
 - `sklego.model_selection.GroupTimeSeriesSplit` timeseries Kfold for groups with different amount of observations per group
