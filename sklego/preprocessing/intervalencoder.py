@@ -8,7 +8,7 @@ except ImportError:
 from warnings import warn
 
 import numpy as np
-from sklearn.base import BaseEstimator, TransformerMixin
+from sklearn.base import BaseEstimator, OneToOneFeatureMixin, TransformerMixin
 from sklearn.utils.validation import check_is_fitted
 from sklearn_compat.utils.validation import validate_data
 
@@ -85,7 +85,7 @@ def _mk_average(xs, ys, intervals, method="average", span=1, **kwargs):
     return results
 
 
-class IntervalEncoder(TransformerMixin, BaseEstimator):
+class IntervalEncoder(OneToOneFeatureMixin, TransformerMixin, BaseEstimator):
     """The `IntervalEncoder` transformer bends features in `X` with regards to`y`.
 
     We take each column in `X` separately and smooth it towards `y` using the strategy that is defined in `method`.

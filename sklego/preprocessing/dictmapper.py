@@ -1,12 +1,12 @@
 from warnings import warn
 
 import numpy as np
-from sklearn.base import BaseEstimator, TransformerMixin
+from sklearn.base import BaseEstimator, OneToOneFeatureMixin, TransformerMixin
 from sklearn.utils.validation import check_is_fitted
 from sklearn_compat.utils.validation import validate_data
 
 
-class DictMapper(TransformerMixin, BaseEstimator):
+class DictMapper(OneToOneFeatureMixin, TransformerMixin, BaseEstimator):
     """The `DictMapper` transformer maps the values of columns according to the input `mapper` dictionary, fall back to
     the `default` value if the key is not present in the dictionary.
 
