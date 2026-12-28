@@ -204,6 +204,35 @@ def test_timegapsplit_without_train_duration():
     assert cv.train_duration == timedelta(days=10)
 
 
+@pytest.mark.parametrize("window", ["rolling", "expanding"])
+def test_timegapsplit_recomputes_train_duration(window):
+    cv = TimeGapSplit(
+        date_series=df["date"],
+        valid_duration=timedelta(days=3),
+        gap_duration=timedelta(days=1),
+        n_splits=3,
+        window=window,
+    )
+    short = X_train.iloc[:19]
+    assert cv.get_n_splits(short) == 3
+    assert cv.train_duration == timedelta(days=8)
+
+    # A summary on a different date range must not change an iterator already in use.
+    splits = cv.split(X_train)
+    train_idx, valid_idx = next(splits)
+    assert cv.train_duration == timedelta(days=14)
+    np.testing.assert_array_equal(train_idx, np.arange(14))
+    np.testing.assert_array_equal(valid_idx, [15, 16, 17])
+
+    assert cv.summary(short).loc[(0, "train"), "nbr samples"] == 8
+    last_two = list(splits)
+    assert len(last_two) == 2
+    for offset, (train_idx, valid_idx) in zip([3, 6], last_two):
+        start = offset if window == "rolling" else 0
+        np.testing.assert_array_equal(train_idx, np.arange(start, 14 + offset))
+        np.testing.assert_array_equal(valid_idx, np.arange(15, 18) + offset)
+
+
 def test_timegapsplit_with_a_gap():
     gap_duration = timedelta(days=2)
     cv_gap = TimeGapSplit(
