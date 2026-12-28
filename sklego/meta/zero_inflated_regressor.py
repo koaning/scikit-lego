@@ -214,7 +214,10 @@ class ZeroInflatedRegressor(RegressorMixin, MetaEstimatorMixin, BaseEstimator):
         check_is_fitted(self, ["n_features_in_", "classifier_", "regressor_"])
         X = validate_data(self, X=X, reset=False)
 
-        non_zero_proba = self.classifier_.predict_proba(X)[:, 1]
+        # Probability columns follow classes_, which may contain only one
+        # class when a training fold is entirely zero or non-zero.
+        non_zero_classes = np.asarray(self.classifier_.classes_, dtype=bool)
+        non_zero_proba = self.classifier_.predict_proba(X)[:, non_zero_classes].sum(axis=1)
         expected_impact = self.regressor_.predict(X)
 
         return non_zero_proba * expected_impact

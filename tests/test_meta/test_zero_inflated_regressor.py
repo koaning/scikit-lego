@@ -2,6 +2,7 @@
 
 import numpy as np
 import pytest
+from sklearn.dummy import DummyClassifier, DummyRegressor
 from sklearn.ensemble import ExtraTreesClassifier, ExtraTreesRegressor
 from sklearn.linear_model import RidgeClassifier
 from sklearn.neighbors import KNeighborsClassifier, KNeighborsRegressor
@@ -148,6 +149,42 @@ def test_score_samples():
     assert approx_lte(scores[pred_is_non_zero], preds[pred_is_non_zero])
     # Where the classifier prediction is zero, then the score is by something greater than 0.
     assert approx_gte(scores[~pred_is_non_zero], preds[~pred_is_non_zero])
+
+
+@pytest.mark.parametrize("target,handle_zero", [(0.0, "ignore"), (4.0, "error")])
+def test_score_samples_single_class(target, handle_zero):
+    X = np.arange(8, dtype=float).reshape(4, 2)
+    y = np.full(len(X), target)
+    zir = ZeroInflatedRegressor(
+        classifier=DummyClassifier(strategy="prior"),
+        regressor=DummyRegressor(strategy="mean"),
+        handle_zero=handle_zero,
+    ).fit(X, y)
+
+    # A classifier trained on one class returns one probability column.
+    assert zir.classifier_.predict_proba(X).shape == (len(X), 1)
+    np.testing.assert_allclose(zir.score_samples(X), np.full(len(X), target))
+    np.testing.assert_allclose(zir.score_samples(X), zir.predict(X))
+
+
+@pytest.mark.parametrize("reverse_classes", [False, True])
+def test_score_samples_respects_class_order(reverse_classes):
+    X = np.arange(8, dtype=float).reshape(4, 2)
+    y = np.array([0.0, 0.0, 0.0, 4.0])
+    classifier = DummyClassifier(strategy="prior").fit(X, y != 0)
+    if reverse_classes:
+        # A prefitted classifier can expose probability columns in another
+        # order as long as classes_ describes that order.
+        classifier.classes_ = classifier.classes_[::-1]
+        classifier.class_prior_ = classifier.class_prior_[::-1]
+
+    zir = ZeroInflatedRegressor(
+        classifier=classifier,
+        regressor=DummyRegressor(strategy="mean"),
+    ).fit(X, y)
+
+    # P(y != 0) = 1/4 and the conditional regression prediction = 4.
+    np.testing.assert_allclose(zir.score_samples(X), np.ones(len(X)))
 
 
 def test_no_predict_proba():
