@@ -65,6 +65,14 @@ def test_equal_opportunity_pandas_multiclass():
     assert equal_opportunity_score(sensitive_column="x2", pos_label=2)(mod_1, X, y) == 0
 
 
+def test_equal_opportunity_list_targets():
+    X = np.array([[0], [0], [1], [1]])
+    y = [1, 1, 1, 0]
+    model = types.SimpleNamespace(predict=lambda X: np.array([1, 0, 1, 0]))
+
+    assert equal_opportunity_score(0)(model, X, y) == 0.5
+
+
 def test_positive_target_deprecation_alias():
     X = pd.DataFrame({"x1": [1, 0, 1, 0], "x2": [0, 0, 1, 1]})
     y = np.array([2, 0, 2, 0])
