@@ -56,8 +56,22 @@ def test_add_lags_correct_df(data, frame_func):
 
 
 def test_add_lags_correct_X(test_X):
-    expected = np.array([[-4, 2, -2, 3, 0, -6]])
+    expected = np.array([[-4, 2, -2, 4, 0, -6]])
     assert (add_lags(test_X, [0, 1], [1, 2]) == expected).all()
+
+
+@pytest.mark.parametrize("lag", [-2, -1, 1, 2])
+def test_add_lags_X_keeps_integers_exact(lag):
+    X = np.random.default_rng(0).integers(-1000, 1000, size=(200, 1))
+    expected = np.column_stack((X[:-lag], X[lag:]) if lag > 0 else (X[-lag:], X[:lag]))
+    np.testing.assert_array_equal(add_lags(X, 0, lag), expected)
+
+
+def test_add_lags_X_with_nan():
+    X = np.array([[1.0], [2.0], [np.nan], [4.0], [5.0], [6.0]])
+    expected = [[1.0, 2.0], [2.0, np.nan], [np.nan, 4.0], [4.0, 5.0], [5.0, 6.0], [6.0, np.nan]]
+    np.testing.assert_array_equal(add_lags(X, 0, 1, drop_na=False), expected)
+    np.testing.assert_array_equal(add_lags(X, 0, 1), [[1.0, 2.0], [4.0, 5.0], [5.0, 6.0]])
 
 
 @pytest.mark.parametrize("frame_func", [pd.DataFrame, lambda data: pl.DataFrame(data, strict=False)])
