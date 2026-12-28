@@ -201,7 +201,8 @@ def test_timegapsplit_without_train_duration():
     csv = list(cv.split(X_train, y_train))
 
     assert len(csv) == 3
-    assert cv.train_duration == timedelta(days=10)
+    # Inferred duration is not stored: it depends on the input data.
+    assert cv.train_duration is None
 
 
 def test_timegapsplit_with_a_gap():
@@ -416,3 +417,24 @@ def test_timegapsplit_summary_non_hour_frequency():
     summary = cv.summary(X)
 
     assert set(summary["frequency"]) == {"90min"}
+
+
+def test_timegapsplit_inferred_train_duration_not_reused():
+    X = pd.DataFrame({"x": range(31)})
+    dates = pd.Series(pd.date_range("2026-01-01", periods=len(X)))
+
+    def make_cv():
+        return TimeGapSplit(
+            date_series=dates,
+            n_splits=3,
+            valid_duration=timedelta(days=3),
+            gap_duration=timedelta(days=1),
+        )
+
+    cv = make_cv()
+    cv.get_n_splits(X.iloc[:21])
+    reused = [valid.tolist() for _, valid in cv.split(X)]
+    fresh = [valid.tolist() for _, valid in make_cv().split(X)]
+
+    assert reused == fresh == [[21, 22, 23], [24, 25, 26], [27, 28, 29]]
+    assert cv.train_duration is None

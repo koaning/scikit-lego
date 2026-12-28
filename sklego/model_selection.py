@@ -269,16 +269,19 @@ class TimeGapSplit:
         date_max = X_index_df["__date__"].max()
         date_length = X_index_df["__date__"].max() - X_index_df["__date__"].min()
 
-        if (self.train_duration is None) and (self.n_splits is not None):
-            self.train_duration = date_length - (
+        train_duration = self.train_duration
+        if (train_duration is None) and (self.n_splits is not None):
+            # Infer locally: mutating self would reuse this input's duration
+            # for later calls with different data.
+            train_duration = date_length - (
                 self.gap_duration + self.valid_duration + (self.n_splits - 1) * self.stride_duration
             )
 
-        if (self.train_duration is not None) and (self.train_duration <= self.gap_duration):
+        if (train_duration is not None) and (train_duration <= self.gap_duration):
             raise ValueError("gap_duration is longer than train_duration, it should be shorter.")
 
         n_split_max = (
-            1 + (date_length - self.train_duration - self.gap_duration - self.valid_duration) / self.stride_duration
+            1 + (date_length - train_duration - self.gap_duration - self.valid_duration) / self.stride_duration
         )
 
         if self.n_splits:
@@ -298,15 +301,15 @@ class TimeGapSplit:
         else:
             time_shift = self.stride_duration
         while True:
-            if current_date + self.train_duration + time_shift + self.gap_duration > date_max:
+            if current_date + train_duration + time_shift + self.gap_duration > date_max:
                 break
 
             X_train_df = X_index_df.filter(
-                nw.col("__date__") >= start_date, nw.col("__date__") < current_date + self.train_duration
+                nw.col("__date__") >= start_date, nw.col("__date__") < current_date + train_duration
             )
             X_valid_df = X_index_df.filter(
-                nw.col("__date__") >= current_date + self.train_duration + self.gap_duration,
-                nw.col("__date__") < current_date + self.train_duration + self.valid_duration + self.gap_duration,
+                nw.col("__date__") >= current_date + train_duration + self.gap_duration,
+                nw.col("__date__") < current_date + train_duration + self.valid_duration + self.gap_duration,
             )
 
             current_date = current_date + time_shift
