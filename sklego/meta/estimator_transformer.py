@@ -59,7 +59,7 @@ class EstimatorTransformer(ClassNamePrefixFeaturesOutMixin, TransformerMixin, Me
     # Transform the data using "predict_func" as specified
     transformed_X = estimator_transformer.transform(X)
     print(f'Shape of transformed data: {transformed_X.shape}')
-    ### Shape of transformed data: (300, 1)
+    ### Shape of transformed data: (150, 2)
     ```
     """
 
@@ -95,9 +95,13 @@ class EstimatorTransformer(ClassNamePrefixFeaturesOutMixin, TransformerMixin, Me
         self.estimator_ = clone(self.estimator)
         self.estimator_.fit(X, y, **kwargs)
         self.n_features_in_ = X.shape[1]
-        # transform() returns one column per target for a multi output
-        # estimator, and reshapes to a single column otherwise.
-        self.n_outputs_ = y.shape[1] if self.multi_output_ else 1
+        # A single-target classifier produces one probability column per
+        # class, not one column per target. Keep feature names consistent
+        # with that matrix without running prediction during fit.
+        if self.predict_func == "predict_proba" and not self.multi_output_:
+            self.n_outputs_ = len(self.estimator_.classes_)
+        else:
+            self.n_outputs_ = y.shape[1] if self.multi_output_ else 1
         return self
 
     @property
@@ -120,9 +124,10 @@ class EstimatorTransformer(ClassNamePrefixFeaturesOutMixin, TransformerMixin, Me
 
         Returns
         -------
-        output : array-like of shape (n_samples,) | (n_samples, n_outputs)
-            The transformed data. Array will be of shape `(X.shape[0], )` if estimator is not multi output.
-            For multi output estimators an array of shape `(X.shape[0], y.shape[1])` is returned.
+        output : array-like
+            The transformed data. Single-output predictions have shape `(n_samples, 1)`,
+            while `predict_proba` for a single-target classifier returns
+            `(n_samples, n_classes)`. Multi-output predictions retain the estimator's output.
         """
 
         check_is_fitted(self, "estimator_")
@@ -132,4 +137,4 @@ class EstimatorTransformer(ClassNamePrefixFeaturesOutMixin, TransformerMixin, Me
             _check_n_features(self, X, reset=False)
 
         output = getattr(self.estimator_, self.predict_func)(X)
-        return output if self.multi_output_ else output.reshape(-1, 1)
+        return output if self.multi_output_ or self.predict_func == "predict_proba" else output.reshape(-1, 1)
