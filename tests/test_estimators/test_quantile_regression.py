@@ -87,6 +87,19 @@ def test_coefs_and_intercept__no_noise_regularization(coefs, intercept):
         assert coef_size[i] >= coef_size[i + 1]
 
 
+@pytest.mark.parametrize("quantile", [0.2, 0.5, 0.8])
+def test_regularization_does_not_penalize_intercept(quantile):
+    """Shifting the target by a constant should only shift the intercept, also with regularization."""
+    X, y = _create_dataset(np.array([1.0, 2.0, 3.0]), 0, noise=1.0)
+    shift = 100.0
+
+    quant = QuantileRegression(alpha=1.0, quantile=quantile).fit(X, y)
+    quant_shifted = QuantileRegression(alpha=1.0, quantile=quantile).fit(X, y + shift)
+
+    np.testing.assert_allclose(quant_shifted.coef_, quant.coef_, atol=1e-2)
+    np.testing.assert_allclose(quant_shifted.intercept_, quant.intercept_ + shift, atol=1e-2)
+
+
 @pytest.mark.parametrize("coefs, intercept", test_batch)
 def test_fit_intercept_and_copy(coefs, intercept):
     """Test if fit_intercept and copy_X work."""

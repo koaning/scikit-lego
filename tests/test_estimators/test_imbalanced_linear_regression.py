@@ -4,6 +4,7 @@ from itertools import product
 
 import numpy as np
 import pytest
+from sklearn.linear_model import Ridge
 from sklearn.utils.estimator_checks import parametrize_with_checks
 
 from sklego.linear_model import ImbalancedLinearRegression
@@ -78,6 +79,18 @@ def test_coefs_and_intercept__no_noise_regularization(coefs, intercept):
 
     for i in range(3):
         assert coef_size[i] >= coef_size[i + 1]
+
+
+@pytest.mark.parametrize("method", ["SLSQP", "L-BFGS-B"])
+def test_regularization_matches_ridge(method):
+    """With a symmetric loss and l1_ratio=0 the objective is ridge regression, where the intercept is not penalized."""
+    X, y = _create_dataset(np.array([1.0, 2.0, 3.0]), 10, noise=1.0)
+    alpha = 0.5
+    imb = ImbalancedLinearRegression(alpha=alpha, overestimation_punishment_factor=1, method=method).fit(X, y)
+    ridge = Ridge(alpha=alpha * X.shape[0]).fit(X, y)
+
+    np.testing.assert_allclose(imb.coef_, ridge.coef_, atol=1e-4)
+    np.testing.assert_allclose(imb.intercept_, ridge.intercept_, atol=1e-4)
 
 
 @pytest.mark.parametrize("method", ["SLSQP", "TNC", "L-BFGS-B"])

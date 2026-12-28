@@ -1055,12 +1055,19 @@ class BaseScipyMinimizeRegressor(RegressorMixin, BaseEstimator, ABC):
         ...
 
     def _regularized_loss(self, params):
-        return +self.alpha * self.l1_ratio * np.sum(np.abs(params)) + 0.5 * self.alpha * (1 - self.l1_ratio) * np.sum(
-            params**2
+        # The intercept (last entry of `params` when `fit_intercept=True`) is not penalized.
+        coefs = params[: self.n_features_in_]
+        return +self.alpha * self.l1_ratio * np.sum(np.abs(coefs)) + 0.5 * self.alpha * (1 - self.l1_ratio) * np.sum(
+            coefs**2
         )
 
     def _regularized_grad_loss(self, params):
-        return +self.alpha * self.l1_ratio * np.sign(params) + self.alpha * (1 - self.l1_ratio) * params
+        grad = np.zeros_like(params)
+        coefs = params[: self.n_features_in_]
+        grad[: self.n_features_in_] = (
+            self.alpha * self.l1_ratio * np.sign(coefs) + self.alpha * (1 - self.l1_ratio) * coefs
+        )
+        return grad
 
     def fit(self, X, y, sample_weight=None):
         """Fit the linear model on training data `X` and `y` by optimizing the loss function using gradient descent.
