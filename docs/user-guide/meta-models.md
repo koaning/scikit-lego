@@ -494,7 +494,7 @@ Description of the dataset from [statsmodels tutorial][statsmodels-ordinal-regre
 >
 > [...]
 >
-> For more details see the the Documentation of OrderedModel, [the UCLA webpage][ucla-webpage].
+> For more details see the Documentation of OrderedModel, [the UCLA webpage][ucla-webpage].
 
 The only transformation we are applying to the data is to convert the target variable to an ordinal categorical variable by mapping the ordered categories to integers using their (pandas) category codes.
 
