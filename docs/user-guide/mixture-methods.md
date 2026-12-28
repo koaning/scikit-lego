@@ -16,6 +16,16 @@ Below is some example code of how you might use a [GMMClassifier][gmm-classifier
 
 ![gmm-classifier](../_static/mixture-methods/gmm-classifier.png)
 
+Suppose class 0 has only a few observations in one cluster, while class 1 has six distinct clusters.
+A shared count of six would split the small class into six components too.
+You can give each class its own count instead.
+
+```py
+model = GMMClassifier(n_components={0: 1, 1: 6}, random_state=0).fit(X, y)
+```
+
+With [BayesianGMMClassifier][bayes_gmm-classifier-api], the same mapping sets an upper limit for each class.
+
 Below is example code on how to use [BayesianKernelDensityClassifier][bayes_kde-classifier-api] from sklego to fit a non-parametric Kernel Density to each target class independently.
 
 ```py title="BayesianKernelDensityClassifier"
