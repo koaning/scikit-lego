@@ -62,6 +62,15 @@ def test_subset_score_accuracy_numpy(slicing_classification_dataset):
     assert accuracy_x1_1(estimator=model, X=X, y_true=y) == 0.75
 
 
+@pytest.mark.parametrize("target_type", [list, tuple])
+def test_subset_score_sequence_targets(slicing_classification_dataset, target_type):
+    X, y = slicing_classification_dataset
+    model = DummyClassifier(strategy="constant", constant=1).fit(X, y)
+    scorer = subset_score(lambda X, y_true: X["x1"] == 0, accuracy_score)
+
+    assert scorer(model, X, target_type(y)) == 0.25
+
+
 def test_warning_is_logged_empty_slice(slicing_classification_dataset):
     X, y = slicing_classification_dataset
     model = DummyClassifier(strategy="constant", constant=1).fit(X, y)
