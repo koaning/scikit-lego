@@ -363,7 +363,8 @@ class HierarchicalPredictor(ShrinkageMixin, MetaEstimatorMixin, BaseEstimator):
                 )
                 _shrinkage_factor = self.shrinkage_factors_[grp_values[:_level]]
 
-                last_dim_ix = _estimator.classes_ if is_classifier(self.estimator) else [0]
+                # `_estimator` may have been fitted on a subset of the classes, hence map its labels to their positions
+                last_dim_ix = np.searchsorted(self.classes_, _estimator.classes_) if n_out > 1 else [0]
                 X_grp_ = nw.to_native(grp_frame.drop([*self.groups_, self._INDEX_NAME]))
                 raw_pred = getattr(_estimator, method_name)(X_grp_)
 
