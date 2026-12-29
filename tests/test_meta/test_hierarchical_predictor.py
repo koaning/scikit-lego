@@ -241,3 +241,31 @@ def test_expected_output(meta_model, method, shrinkage, expected, frame_func):
     y_pred = select_pred(getattr(meta_model, method)(nw.to_native(X_test)))
 
     assert np.allclose(expected, y_pred)
+
+
+@pytest.mark.parametrize("labels", [["a", "b", "c"], [1, 2, 3], [-1, 0, 1]])
+@pytest.mark.parametrize("frame_func", [pd.DataFrame, pl.DataFrame])
+def test_classifier_labels(labels, frame_func):
+    """Tests that predictions do not depend on how the classes are named."""
+    X, y, groups = make_hierarchical_dataset("multiclass-classification", frame_func=frame_func)
+    y = np.asarray(y) % 3
+    model = HierarchicalClassifier(LogisticRegression(), groups=groups)
+    expected = clone(model).fit(X, y)
+
+    model.fit(X, np.array(labels)[y])
+
+    np.testing.assert_allclose(model.predict_proba(X), expected.predict_proba(X))
+    np.testing.assert_array_equal(model.predict(X), np.array(labels)[expected.predict(X)])
+
+
+def test_classifier_binary_labels():
+    """Tests that labels which are not 0 and 1 end up in the right column."""
+    X, y, groups = make_hierarchical_dataset("binary-classification")
+    y = np.asarray(y)
+    model = HierarchicalClassifier(LogisticRegression(), groups=groups)
+    expected = clone(model).fit(X, y)
+
+    model.fit(X, 2 * y - 1)
+
+    np.testing.assert_allclose(model.predict_proba(X), expected.predict_proba(X))
+    np.testing.assert_allclose(model.decision_function(X), expected.decision_function(X))
