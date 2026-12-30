@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 from sklearn.base import is_classifier, is_regressor
+from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LinearRegression, LogisticRegression, Ridge
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
@@ -59,6 +60,14 @@ def test_decay_weight(mod, is_clf, decay_func, decay_kwargs):
 
     assert np.logical_and(mod.weights_ >= 0, mod.weights_ <= 1).all()
     assert np.all(mod.weights_[:-1] <= mod.weights_[1:])
+
+
+def test_classes_for_indirect_classifier_mixin():
+    X = np.arange(6).reshape(-1, 1)
+    y = np.array(["red", "blue"] * 3)
+    model = DecayEstimator(RandomForestClassifier(n_estimators=2, random_state=0)).fit(X, y)
+
+    np.testing.assert_array_equal(model.classes_, model.estimator_.classes_)
 
 
 @pytest.mark.parametrize("mod", [KNeighborsClassifier()])
