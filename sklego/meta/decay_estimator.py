@@ -96,7 +96,7 @@ class DecayEstimator(MetaEstimatorMixin, BaseEstimator):
 
     def _is_classifier(self):
         """Checks if the wrapped estimator is a classifier."""
-        return any(["ClassifierMixin" in p.__name__ for p in type(self.model).__bases__])
+        return self._estimator_type == "classifier"
 
     def _is_regressor(self):
         """Checks if the wrapped estimator is a regressor."""
