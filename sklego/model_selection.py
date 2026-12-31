@@ -757,7 +757,8 @@ class GroupTimeSeriesSplit(_BaseKFold):
             .name
         )
         # initialize the index of the last split point, to reduce the amount of possible index split options
-        last_split_index = len(self._grouped_df) - (
+        n_groups = len(self._grouped_df)
+        last_split_index = n_groups - (
             self._grouped_df.assign(
                 observations=lambda df: df["observations"].to_numpy()[::-1],
                 cumsum_obs=lambda df: df["observations"].cumsum(),
@@ -769,6 +770,10 @@ class GroupTimeSeriesSplit(_BaseKFold):
             .name
             - 1
         )
+
+        # Only cut between time groups and leave enough candidate cuts for all splits.
+        first_split_index = max(1, min(first_split_index, n_groups - self.n_splits))
+        last_split_index = min(n_groups, max(last_split_index, first_split_index + self.n_splits))
         return first_split_index, last_split_index
 
     def _get_split_indices(self):

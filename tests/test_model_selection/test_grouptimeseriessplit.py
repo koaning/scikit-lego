@@ -113,6 +113,20 @@ def test_works_with_only_groups(init_data, valid_n_splits):
     assert cv.split(groups=groups)
 
 
+@pytest.mark.parametrize("counts", [(40, 2, 3), (3, 2, 40), (2, 2, 60, 2, 2)])
+def test_uneven_time_groups_give_nonempty_folds(counts):
+    groups = np.repeat(np.arange(2020, 2020 + len(counts)), counts)
+    boundaries = np.cumsum((0, *counts))
+    cv = GroupTimeSeriesSplit(n_splits=len(counts) - 1)
+
+    folds = cv.split(groups=groups)
+
+    assert len(folds) == len(counts) - 1
+    for index, (train, test) in enumerate(folds):
+        np.testing.assert_array_equal(train, np.arange(boundaries[index], boundaries[index + 1]))
+        np.testing.assert_array_equal(test, np.arange(boundaries[index + 1], boundaries[index + 2]))
+
+
 def test_grouptimeseriessplit_with_gridsearch(valid_n_splits):
     X_train = np.random.randint(1, 1000, size=100)
     y_train = np.random.randint(1, 1000, size=100)
