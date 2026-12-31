@@ -1,6 +1,7 @@
 from warnings import warn
 
 import numpy as np
+from scipy.special import softmax
 from sklearn.base import BaseEstimator, ClassifierMixin
 from sklearn.mixture import BayesianGaussianMixture, GaussianMixture
 from sklearn.utils.multiclass import unique_labels
@@ -23,6 +24,8 @@ class GaussianMixtureNB(ClassifierMixin, BaseEstimator):
         A dictionary of Gaussian Mixture Models, one for each class.
     classes_ : np.ndarray of shape (n_classes,)
         The classes seen during `fit`.
+    class_prior_ : np.ndarray of shape (n_classes,)
+        The relative frequency of each class seen during `fit`, used as the class prior.
     n_features_in_ : int
         The number of features seen during `fit`.
     num_fit_cols_ : int
@@ -79,6 +82,7 @@ class GaussianMixtureNB(ClassifierMixin, BaseEstimator):
 
         self.gmms_ = {}
         self.classes_ = unique_labels(y)
+        self.class_prior_ = np.array([np.mean(y == c) for c in self.classes_])
         self.n_features_in_ = X.shape[1]
         for c in self.classes_:
             subset_x, subset_y = X[y == c], y[y == c]
@@ -146,8 +150,8 @@ class GaussianMixtureNB(ClassifierMixin, BaseEstimator):
             probs[:, class_idx] = np.array(
                 [m.score_samples(np.expand_dims(X[:, idx], 1)) for idx, m in enumerate(v)]
             ).sum(axis=0)
-        likelihood = np.exp(probs)
-        return likelihood / likelihood.sum(axis=1).reshape(-1, 1)
+        # Bayes rule in log space: p(c | x) is proportional to p(c) * prod_i p(x_i | c)
+        return softmax(probs + np.log(self.class_prior_), axis=1)
 
     @property
     def num_fit_cols_(self):
@@ -174,6 +178,8 @@ class BayesianGaussianMixtureNB(ClassifierMixin, BaseEstimator):
         A dictionary of Gaussian Mixture Models, one for each class.
     classes_ : np.ndarray of shape (n_classes,)
         The classes seen during `fit`.
+    class_prior_ : np.ndarray of shape (n_classes,)
+        The relative frequency of each class seen during `fit`, used as the class prior.
     n_features_in_ : int
         The number of features seen during `fit`.
     num_fit_cols_ : int
@@ -241,6 +247,7 @@ class BayesianGaussianMixtureNB(ClassifierMixin, BaseEstimator):
 
         self.gmms_ = {}
         self.classes_ = unique_labels(y)
+        self.class_prior_ = np.array([np.mean(y == c) for c in self.classes_])
         self.n_features_in_ = X.shape[1]
         for c in self.classes_:
             subset_x, subset_y = X[y == c], y[y == c]
@@ -311,8 +318,8 @@ class BayesianGaussianMixtureNB(ClassifierMixin, BaseEstimator):
             probs[:, class_idx] = np.array(
                 [m.score_samples(np.expand_dims(X[:, idx], 1)) for idx, m in enumerate(v)]
             ).sum(axis=0)
-        likelihood = np.exp(probs)
-        return likelihood / likelihood.sum(axis=1).reshape(-1, 1)
+        # Bayes rule in log space: p(c | x) is proportional to p(c) * prod_i p(x_i | c)
+        return softmax(probs + np.log(self.class_prior_), axis=1)
 
     @property
     def num_fit_cols_(self):
