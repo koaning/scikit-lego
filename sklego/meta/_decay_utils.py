@@ -151,10 +151,9 @@ def stepwise_decay(X, y, n_steps=None, step_size=None, min_value=0.0, max_value=
         raise ValueError("`n_steps` must be less than or equal to the number of samples")
 
     n_steps = n_samples // step_size if step_size is not None else n_steps
-    step_size = n_samples // n_steps
     step_width = (max_value - min_value) / n_steps
 
-    return max_value - (np.arange(n_samples, 0, -1) // step_size) * step_width
+    return max_value - (np.arange(n_samples, 0, -1) * n_steps // n_samples) * step_width
 
 
 def sigmoid_decay(X, y, growth_rate=None, min_value=0.0, max_value=1.0):
